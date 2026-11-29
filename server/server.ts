@@ -4,6 +4,7 @@ import type {Request,Response} from "express";
 import cors from "cors"
 import connectDB from "./config/db.ts";
 import {clerkMiddleware} from "@clerk/express"
+import makeAdmin from "./scripts/makeAdmin.ts"
 const app= express();
 
 // COnnest To MongoDB
@@ -20,6 +21,7 @@ app.get("/",(req:Request,res:Response)=>{
     })
 })
 
+await makeAdmin()
 app.listen(port,()=>{
     console.log("App is Running")
 })
