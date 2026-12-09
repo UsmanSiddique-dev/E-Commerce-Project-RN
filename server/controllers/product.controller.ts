@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import Product from "../models/Product.model.ts";
+import cloudinary from "../config/cloudinary.ts";
 
 // Get All Products
 // GET /api/products
@@ -60,7 +61,52 @@ export const createProduct = async (req: Request, res: Response) => {
   try {
     let images = [];
     // Handle File uploads
-    
+    if (req.files && (req.files as any).length > 0) {
+      const uploadPromises = (req.files as any).map((file: any) => {
+        return new Promise((resolve, reject) => {
+          const uploadStream = cloudinary.uploader.upload_stream(
+            {
+              folder: "ecomm-app/products",
+            },
+            (error: any, result: any) => {
+              if (error) reject(error);
+              else resolve(result!.secure_url);
+            },
+          );
+          uploadStream.end(file.buffer);
+        });
+      });
+    }
+    let sizes = req.body.sizes || [];
+    if (typeof sizes === "string") {
+      try {
+        sizes = JSON.parse(sizes);
+      } catch (error) {
+        sizes = sizes
+          .split(",")
+          .map((s: string) => s.trim())
+          .filter((s: string) => s !== "");
+      }
+    }
+    if (!Array.isArray(sizes)) {
+      sizes = [sizes];
+    }
+    const productData = {
+      ...req.body,
+      images: images,
+      sizes,
+    };
+    if (images.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please upload atleast one image for the product",
+      });
+    }
+    const product = await Product.create(productData);
+    res.status(201).json({
+      success:true,
+      data:product
+    })
   } catch (error: any) {
     res.status(500).json({
       success: false,
