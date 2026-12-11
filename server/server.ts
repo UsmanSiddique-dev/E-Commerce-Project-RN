@@ -8,7 +8,7 @@ import makeAdmin from "./scripts/makeAdmin.ts";
 import ProductRouter from "./routes/product.routes.ts";
 const app = express();
 
-// COnnest To MongoDB
+// Connect To MongoDB
 await connectDB();
 app.use(cors());
 app.use(express.json());
