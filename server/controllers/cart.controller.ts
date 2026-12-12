@@ -171,4 +171,20 @@ export const removeCartItem = async (req: Request, res: Response) => {
 
 // Clear Cart
 // DELETE /api/cart/
-export const clearCart = async (req: Request, res: Response) => {};
+export const clearCart = async (req: Request, res: Response) => {
+  try {
+    const cart= await Cart.findOne({
+      user:req.user._id
+    }),
+    if (cart) {
+      cart.items=[];
+      cart.totalAmount=0
+      await cart.save()
+    }
+  } catch (error:any) {
+     res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
