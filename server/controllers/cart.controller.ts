@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import Cart from "../models/Cart.model.ts";
+import Product from "../models/Product.model.ts";
 // Get user cart
 // GET /api/cart
 export const getCart = async (req: Request, res: Response) => {
@@ -17,17 +18,70 @@ export const getCart = async (req: Request, res: Response) => {
       success: true,
       data: cart,
     });
-  } catch (error:any) {
+  } catch (error: any) {
     res.status(500).json({
-      success:false,
-      message:error.message
-    })
+      success: false,
+      message: error.message,
+    });
   }
 };
 
 // Add Item to Cart
 // POST /api/cart/add
-export const addToCart = async (req: Request, res: Response) => {};
+export const addToCart = async (req: Request, res: Response) => {
+  try {
+    const { productId, quantity = 1, size } = req.body;
+    const product = await Product.findById(productId);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Product Not Found",
+      });
+    }
+    if (product.stock < quantity) {
+      res.status(400).json({
+        success: false,
+        message: "Insufficient stock",
+      });
+    }
+    let cart = await Cart.findOne({
+      user: req.user._id,
+    });
+    if (!cart) {
+      cart = new Cart({
+        user: req.user._id,
+        items: [],
+      });
+    }
+    // Find item with same product and size
+    const existingItem = cart.items.find((item) => {
+      return item.product.toString() === productId && item.size === size;
+    });
+    if (existingItem) {
+      existingItem.quantity += quantity;
+      existingItem.price = product.price;
+    } else {
+      cart.items.push({
+        product: productId,
+        quantity,
+        price: product.price,
+        size,
+      });
+    }
+    cart.calculateTotal();
+    await cart.save();
+    await cart.populate("items.product", "name images price stock");
+    res.json({
+      success: true,
+      data: cart,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
 
 // Update cart item quantity
 // PUT /api/cart/item/:productId
