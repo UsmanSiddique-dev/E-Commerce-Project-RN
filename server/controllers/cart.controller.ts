@@ -175,7 +175,7 @@ export const clearCart = async (req: Request, res: Response) => {
   try {
     const cart= await Cart.findOne({
       user:req.user._id
-    }),
+    });
     if (cart) {
       cart.items=[];
       cart.totalAmount=0
