@@ -1,9 +1,7 @@
-
 import type { Request, Response } from "express";
 import Order from "../models/Order.model.ts";
-
-
-
+import Cart from "../models/Cart.model.ts";
+import Product from "../models/Product.model.ts";
 
 // Get user orders
 // GET /api/orders
@@ -50,9 +48,9 @@ export const getOrder = async (req: Request, res: Response) => {
       });
     }
     res.json({
-        success: true,
-        data: order,
-    })
+      success: true,
+      data: order,
+    });
   } catch (error: any) {
     res.status(500).json({
       success: false,
@@ -61,35 +59,70 @@ export const getOrder = async (req: Request, res: Response) => {
   }
 };
 
-
 // Create  Order from cart
 // POST /api/orders/
-export const getOrder = async (req: Request, res: Response) => {
+export const createOrder = async (req: Request, res: Response) => {
   try {
-    const order = await Order.findById(req.params.id).populate(
-      "items.product",
-      "name images",
-    );
-    if (!order) {
-      return res.status(404).json({
+    const { shippingAddress, notes } = req.body;
+    const cart = await Cart.findOne({
+      user: req.user._id,
+    }).populate("items.product");
+
+    if (!cart || cart.items.length === 0) {
+      return res.status(400).json({
         success: false,
-        message: "Order Not Found",
+        message: "Cart is empty",
       });
     }
 
-    if (
-      order.user.toString() !== req.user._id.toString() &&
-      req.user.role !== "admin"
-    ) {
-      return res.status(401).json({
-        success: false,
-        message: "Not Authorized",
+    // verify stock and prepare order items
+    const orderItems = [];
+    for (const item of cart.items) {
+      const product = await Product.findById(item.product._id);
+      if (!product || product.stock < item.quantity) {
+        return res.status(403).json({
+          success: false,
+          message: `Insufficient stock for ${(item.product as any).name}`,
+        });
+      }
+      orderItems.push({
+        product: item.product._id,
+        name: (item.product as any).name,
+        quantity: item.quantity,
+        price: item.price,
+        ...(item.size !== undefined ? { size: item.size } : {}),
       });
+      // Reduce Stock
+      product.stock -= item.quantity;
+      await product.save();
     }
-    res.json({
-        success: true,
-        data: order,
-    })
+    const subtotal = cart.totalAmount;
+    const shippingCost = 2;
+    const tax = 0;
+    const totalAmount = subtotal + shippingCost + tax;
+    const order = await Order.create({
+      user: req.user._id,
+      items: orderItems,
+      shippingAddress,
+      paymentMethod: req.body.paymentMethod || "cash",
+      paymentStatus: "pending",
+      subtotal,
+      shippingCost,
+      tax,
+      totalAmount,
+      notes,
+      paymentIntentId: req.body.paymentIntentId,
+      orderNumber: "ORD-" + Date.now(),
+    });
+    if (req.body.paymentMethod !== "stripe") {
+      cart.items = [];
+      cart.totalAmount = 0;
+      await cart.save();
+    }
+    res.status(201).json({
+      success: true,
+      data: order,
+    });
   } catch (error: any) {
     res.status(500).json({
       success: false,
