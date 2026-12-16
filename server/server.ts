@@ -7,6 +7,7 @@ import { clerkMiddleware } from "@clerk/express";
 import makeAdmin from "./scripts/makeAdmin.ts";
 import ProductRouter from "./routes/product.routes.ts";
 import cartRouter from "./routes/cart.routes.ts";
+import OrderRouter from "./routes/order.routes.ts";
 const app = express();
 
 // Connect To MongoDB
@@ -24,6 +25,7 @@ app.get("/", (req: Request, res: Response) => {
 });
 app.use("/api/products", ProductRouter);
 app.use("/api/cart", cartRouter);
+app.use("/api/orders",OrderRouter)
 
 await makeAdmin();
 app.listen(port, () => {
