@@ -20,7 +20,7 @@ cartRouter.post("/add", protect, addToCart);
 cartRouter.put("/item/:productId", protect, updateCartItem);
 
 // remove item from cart
-cartRouter.delete("/", protect, removeCartItem);
+cartRouter.delete("/:productId", protect, removeCartItem);
 
 // clear cart
 cartRouter.delete("/", protect, clearCart);
