@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import Order from "../models/Order.model.ts";
 import Cart from "../models/Cart.model.ts";
 import Product from "../models/Product.model.ts";
+import { json } from "node:stream/consumers";
 
 // Get user orders
 // GET /api/orders
@@ -100,6 +101,7 @@ export const createOrder = async (req: Request, res: Response) => {
     const shippingCost = 2;
     const tax = 0;
     const totalAmount = subtotal + shippingCost + tax;
+
     const order = await Order.create({
       user: req.user._id,
       items: orderItems,
@@ -122,6 +124,71 @@ export const createOrder = async (req: Request, res: Response) => {
     res.status(201).json({
       success: true,
       data: order,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Update orderr Status
+// PUT /api/order/:id/status
+export const updateOrderStatus = async (req: Request, res: Response) => {
+  try {
+    const { orderStatus, paymentStatus } = req.body;
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order Not Found",
+      });
+    }
+    if (orderStatus) {
+      order.orderStatus = orderStatus;
+    }
+    if (paymentStatus) order.paymentStatus = paymentStatus;
+    if (orderStatus === "delivered") order.deliveredAt = new Date();
+    await order.save();
+
+    res.status(200).json({
+      success: true,
+      data: order,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Get all orders
+// GET/api/orders/admin/all
+export const getAllOrders = async (req: Request, res: Response) => {
+  try {
+    const { page = 1, limit = 20, status } = req.query;
+
+    const query: any = {};
+    if (status) {
+      query.orderStatus = status;
+    }
+    const total = await Order.countDocuments(query);
+    const orders = await Order.find(query)
+      .populate("user", "name email")
+      .populate("item.product", "name")
+      .sort("-createdAt")
+      .skip((Number(page) - 1) * Number(limit));
+
+    res.json({
+      success: true,
+      data: orders,
+      pagination: {
+        total,
+        page: Number(page),
+        pages: Math.ceil(total / Number(limit)),
+      },
     });
   } catch (error: any) {
     res.status(500).json({
