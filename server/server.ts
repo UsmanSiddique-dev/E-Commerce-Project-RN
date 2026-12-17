@@ -9,6 +9,7 @@ import ProductRouter from "./routes/product.routes.ts";
 import cartRouter from "./routes/cart.routes.ts";
 import OrderRouter from "./routes/order.routes.ts";
 import AddressRouter from "./routes/address.route.ts";
+import AdminRouter from "./routes/admin.routes.ts";
 const app = express();
 
 // Connect To MongoDB
@@ -28,6 +29,7 @@ app.use("/api/products", ProductRouter);
 app.use("/api/cart", cartRouter);
 app.use("/api/orders",OrderRouter)
 app.use("/api/addresses",AddressRouter)
+app.use("/api/admin",AdminRouter)
 
 await makeAdmin();
 app.listen(port, () => {
