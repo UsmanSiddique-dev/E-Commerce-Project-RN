@@ -10,7 +10,6 @@ import cartRouter from "./routes/cart.routes.ts";
 import OrderRouter from "./routes/order.routes.ts";
 import AddressRouter from "./routes/address.route.ts";
 import AdminRouter from "./routes/admin.routes.ts";
-import WishlistRouter from "./routes/wishlist.routes.ts";
 import { clerkWebhook } from "./controllers/webhooks.ts";
 const app = express();
 
@@ -35,7 +34,6 @@ app.use("/api/cart", cartRouter);
 app.use("/api/orders",OrderRouter)
 app.use("/api/addresses",AddressRouter)
 app.use("/api/admin",AdminRouter)
-app.use("/api/wishlist", WishlistRouter);
 
 await makeAdmin();
 app.listen(port, () => {
