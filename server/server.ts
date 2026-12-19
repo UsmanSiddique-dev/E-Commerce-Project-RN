@@ -11,12 +11,13 @@ import OrderRouter from "./routes/order.routes.ts";
 import AddressRouter from "./routes/address.route.ts";
 import AdminRouter from "./routes/admin.routes.ts";
 import { clerkWebhook } from "./controllers/webhooks.ts";
+import { seedProducts } from "./scripts/seedProducts.ts";
 const app = express();
 
 // Connect To MongoDB
 await connectDB();
 
-app.post('/api/clerk',express.raw({type:"application/json"}),clerkWebhook)
+app.post("/api/clerk", express.raw({ type: "application/json" }), clerkWebhook);
 
 app.use(cors());
 app.use(express.json());
@@ -31,11 +32,14 @@ app.get("/", (req: Request, res: Response) => {
 });
 app.use("/api/products", ProductRouter);
 app.use("/api/cart", cartRouter);
-app.use("/api/orders",OrderRouter)
-app.use("/api/addresses",AddressRouter)
-app.use("/api/admin",AdminRouter)
+app.use("/api/orders", OrderRouter);
+app.use("/api/addresses", AddressRouter);
+app.use("/api/admin", AdminRouter);
 
 await makeAdmin();
+
+// Seed dummy products if no products are present
+await seedProducts(process.env.MONGODB_URI as string);
 app.listen(port, () => {
   console.log("App is Running");
 });
