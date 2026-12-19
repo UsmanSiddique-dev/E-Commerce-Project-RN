@@ -191,10 +191,10 @@ const ProductDetails = () => {
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => router.push("/(tabs)/cart")}
-          className="w-1.5 
-        py-3 flex-row justify-center relative"
+          className="w-1.3 
+        py-2 flex-row justify-center relative"
         >
-          <Ionicons name="cart-outline" size={24} />
+          <Ionicons name="cart-outline" size={24} className="mx-3" />
           <View className="absolute top-2 right-4 size-4 z-10 rounded-full justify-center items-center ">
             <Text className="text-white text-[9px]">{itemCount}</Text>
           </View>
