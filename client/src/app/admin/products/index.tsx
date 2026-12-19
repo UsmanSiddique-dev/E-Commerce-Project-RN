@@ -9,6 +9,7 @@ import {
   RefreshControl,
   Image,
   Alert,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../../../constants";
@@ -27,15 +28,16 @@ export default function AdminProducts() {
     try {
       const { data } = await api.get("/products", {
         params: {
-          limit: 999,
+          limit: 2,
         },
       });
+      console.log(data.data);
       if (data.success) {
         setProducts(data.data);
       }
     } catch (error: any) {
       console.error(error);
-      console.error("Failed to fetch products");
+      console.error("Failed to fetch products", error);
       Toast.show({
         type: "error",
         text1: "Failed to fetch products",
@@ -83,18 +85,25 @@ export default function AdminProducts() {
   };
 
   const deleteProduct = async (id: string) => {
-    Alert.alert(
-      "Delete Product",
-      "Are you sure you want to delete this product?",
-      [
-        { text: "Cancel", style: "cancel" as const },
-        {
-          text: "Delete",
-          style: "destructive" as const,
-          onPress: () => performDelete(id),
-        },
-      ],
-    );
+    if (Platform.OS === "web") {
+      const confirmed = window.confirm(
+        "Are you sure you want to delete this product?",
+      );
+      if (confirmed) performDelete(id);
+    } else {
+      Alert.alert(
+        "Delete Product",
+        "Are you sure you want to delete this product?",
+        [
+          { text: "Cancel", style: "cancel" as const },
+          {
+            text: "Delete",
+            style: "destructive" as const,
+            onPress: () => performDelete(id),
+          },
+        ],
+      );
+    }
   };
 
   if (loading && !refreshing) {
