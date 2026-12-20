@@ -150,7 +150,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
           quantity,
           size,
         },
-
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -171,7 +170,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
       SetIsLoading(false);
     }
   };
-  const clearCart = async () => {};
+  const clearCart = async () => {
+    if (!isSignedIn) return;
+    try {
+      SetIsLoading(true);
+      const token = await getToken();
+      const { data } = await api.delete(`/cart`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (data.success) {
+        await fetchCart();
+      }
+    } catch (error: any) {
+      console.error("Failed to clear the cart", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to Load orders",
+        text2: error.response?.data.message || "something went wrong",
+      });
+    } finally {
+      SetIsLoading(false);
+    }
+  };
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   useEffect(() => {
     if (isSignedIn) {
