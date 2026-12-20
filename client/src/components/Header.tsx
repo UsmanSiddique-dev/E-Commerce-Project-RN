@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../constants";
 import { TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
+import { useCart } from "@/context/CartContext";
 
 const Header = ({
   title,
@@ -15,7 +16,7 @@ const Header = ({
   showLogo,
 }: HeaderProps) => {
   const router = useRouter();
-  const { itemCount } = { itemCount: 5 };
+  const { itemCount } = useCart();
   return (
     <View className="flex-row items-center justify-between px-4 py-3 bg-white">
       <View className="flex-row items-center flex-1">
