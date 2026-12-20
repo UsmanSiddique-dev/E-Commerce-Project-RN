@@ -106,13 +106,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       SetIsLoading(false);
     }
   };
-  const removeFromCart = async (Productid: string, size: string) => {
+  const removeFromCart = async (productId: string, size: string) => {
     if (!isSignedIn) return;
     try {
       SetIsLoading(true);
       const token = await getToken();
       const { data } = await api.delete(
-        `/cart/item/${Productid}?size=${size}`,
+        `/cart/item/${productId}?size=${size}`,
 
         {
           headers: {
@@ -135,11 +135,41 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   };
   const updateQuantity = async (
-    productid: string,
+    productId: string,
     quantity: number,
     size: string = "M",
   ) => {
-    
+    if (!isSignedIn) return;
+    if (quantity < 1) return;
+    try {
+      SetIsLoading(true);
+      const token = await getToken();
+      const { data } = await api.put(
+        `/cart/item/${productId}`,
+        {
+          quantity,
+          size,
+        },
+
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+      if (data.success) {
+        await fetchCart();
+      }
+    } catch (error: any) {
+      console.error("Failed to update quantity", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to Load orders",
+        text2: error.response?.data.message || "something went wrong",
+      });
+    } finally {
+      SetIsLoading(false);
+    }
   };
   const clearCart = async () => {};
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
