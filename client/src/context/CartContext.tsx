@@ -6,8 +6,10 @@ import {
   useEffect,
   useState,
 } from "react";
-import { Product, WishlistContextType } from "../../constants/types";
-import { dummyCart } from "@/assets/assets";
+import { Product } from "../../constants/types";
+import { useAuth } from "@clerk/expo";
+import api from "../../constants/api";
+import Toast from "react-native-toast-message";
 export type CartItem = {
   id: string;
   productId: string;
@@ -34,36 +36,121 @@ type CartContextType = {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { getToken, isSignedIn } = useAuth();
+
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isLoading, SetIsLoading] = useState(false);
   const [cartTotal, setCartTotal] = useState(0);
-  const fetchcart = async () => {
-    SetIsLoading(true);
-    const serverCart = dummyCart;
-    const mappedItems: CartItem[] = serverCart.items.map((item: any) => ({
-      id: item.product_id,
-      productId: item.product_id,
-      product: item.product,
-      quantity: item.quantity,
-      size: item?.size || "M",
-      price: item.price,
-    }));
-    setCartItems(mappedItems);
-    setCartTotal(serverCart.totalAmount);
-    SetIsLoading(false);
+  const fetchCart = async () => {
+    try {
+      SetIsLoading(true);
+      const token = await getToken();
+      const { data } = await api.get("/cart", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (data.success && data.data) {
+        const serverCart = data.data;
+        const mappedItems: CartItem[] = serverCart.items.map((item: any) => ({
+          id: item.product_id,
+          productId: item.product_id,
+          product: item.product,
+          quantity: item.quantity,
+          size: item?.size || "M",
+          price: item.price,
+        }));
+        setCartItems(mappedItems);
+        setCartTotal(serverCart.totalAmount);
+      }
+    } catch (error: any) {
+      console.error("Failed to fetch cart", error);
+    } finally {
+      SetIsLoading(false);
+    }
   };
-  const addToCart = async (product: Product, size: string) => {};
-  const removeFromCart = async (Productid: string, size: string) => {};
+  const addToCart = async (product: Product, size: string) => {
+    if (!isSignedIn) {
+      return Toast.show({
+        text1: "Please login to add to cart",
+        type: "error",
+      });
+    }
+    try {
+      SetIsLoading(true);
+      const token = await getToken();
+      const { data } = await api.post(
+        "/cart/add",
+        {
+          productId: product._id,
+          quantity: 1,
+          size,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+      if (data.success) {
+        await fetchCart();
+      }
+    } catch (error: any) {
+      console.error("Failed to add to cart", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to Load orders",
+        text2: error.response?.data.message || "something went wrong",
+      });
+    } finally {
+      SetIsLoading(false);
+    }
+  };
+  const removeFromCart = async (Productid: string, size: string) => {
+    if (!isSignedIn) return;
+    try {
+      SetIsLoading(true);
+      const token = await getToken();
+      const { data } = await api.delete(
+        `/cart/item/${Productid}?size=${size}`,
+
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+      if (data.success) {
+        await fetchCart();
+      }
+    } catch (error: any) {
+      console.error("Failed to remove from cart", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to Load orders",
+        text2: error.response?.data.message || "something went wrong",
+      });
+    } finally {
+      SetIsLoading(false);
+    }
+  };
   const updateQuantity = async (
     productid: string,
     quantity: number,
     size: string = "M",
-  ) => {};
+  ) => {
+    
+  };
   const clearCart = async () => {};
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   useEffect(() => {
-    fetchcart();
-  }, []);
+    if (isSignedIn) {
+      fetchCart();
+    } else {
+      setCartItems([]);
+      setCartTotal(0);
+    }
+  }, [isSignedIn]);
   return (
     <CartContext.Provider
       value={{
