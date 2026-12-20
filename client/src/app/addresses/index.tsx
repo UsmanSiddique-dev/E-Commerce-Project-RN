@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ScrollView,
   Text,
@@ -15,7 +15,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Header from "@/components/Header";
 import { COLORS } from "../../../constants";
 import type { Address } from "../../../constants/types";
-import { dummyAddress } from "@/assets/assets";
 import { useAuth } from "@clerk/expo";
 import api from "../../../constants/api";
 import Toast from "react-native-toast-message";
