@@ -6,16 +6,14 @@ import {
   FlatList,
   ActivityIndicator,
 } from "react-native";
-import React, { useEffect, useState } from "react";
+import  { useEffect, useState } from "react";
 import { Product } from "../../constants/types";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Header from "@/components/Header";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../constants";
-import { SearchBar } from "@expo/ui/jetpack-compose";
 import ProductCard from "@/components/ProductCard";
 import api from "../../constants/api";
-// import { TextInput } from "@expo/ui";
 
 const Shop = () => {
   const [products, setProducts] = useState<Product[]>([]);
