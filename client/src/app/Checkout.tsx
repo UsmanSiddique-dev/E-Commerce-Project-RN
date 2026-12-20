@@ -5,19 +5,21 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { useRouter } from "expo-router";
 import { Address } from "../../constants/types";
-import { dummyAddress } from "@/assets/assets";
 import Toast from "react-native-toast-message";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS } from "../../constants";
 import Header from "@/components/Header";
 import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "@clerk/expo";
+import api from "../../constants/api";
 
 const Checkout = () => {
-  const { cartTotal } = useCart();
+  const { cartTotal, clearCart } = useCart();
+  const { getToken } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
@@ -29,13 +31,28 @@ const Checkout = () => {
   const tax = 0;
   const total = cartTotal + shipping + tax;
   const fetchAddress = async () => {
-    const addrList = dummyAddress;
-    if (addrList.length > 0) {
-      // Find default or first address
-      const def = addrList.find((a: any) => a.isDefault) || addrList[0];
-      setSelectedAddress(def as Address);
+    try {
+      const token = await getToken();
+      const { data } = await api.get("/addresses", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const addrList = data.data;
+      if (addrList.length > 0) {
+        const def = addrList.find((a: Address) => a.isDefault) || addrList[0];
+        setSelectedAddress(def);
+      }
+    } catch (error: any) {
+      console.error("Failed to fetch the checkout data", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to Fetch Checkout Information",
+        text2: error.response?.data.message || "something went wrong",
+      });
+    } finally {
+      setPageLoading(false);
     }
-    setPageLoading(false);
   };
   const handlePlaceHolder = async () => {
     if (!selectedAddress) {
@@ -53,7 +70,40 @@ const Checkout = () => {
         text2: "Stripre not implemented yet",
       });
     }
-    router.replace("/orders");
+
+    // Cash on delivery
+    setLoading(true);
+    try {
+      const payload = {
+        shippingAddress: selectedAddress,
+        notes: "Places via app",
+        paymentMethod: "cash",
+      };
+      const token = await getToken();
+      const { data } = await api.post("/orders", payload, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (data.success) {
+        await clearCart();
+        Toast.show({
+          type: "success",
+          text1: "Order Placed",
+          text2: "Your order has been placed successfully",
+        });
+        router.replace("/orders");
+      }
+    } catch (error: any) {
+      console.error("Failed to placed the order", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to placed the order",
+        text2: error.response?.data.message || "something went wrong",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(() => {
     fetchAddress();
@@ -176,7 +226,6 @@ const Checkout = () => {
         <View className=" flex-row justify-between mb-6">
           <Text className="text-primary text-xl font-bold">Total</Text>
           <Text className="font-bold text-primary text-xl">
-            
             {total.toFixed(2)}
           </Text>
         </View>
