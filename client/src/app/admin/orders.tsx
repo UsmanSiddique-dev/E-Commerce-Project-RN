@@ -75,7 +75,8 @@ export default function AdminOrders() {
   };
 
   const updateStatus = async (newStatus: string) => {
-    if (!selectedOrder) return;
+    if (!selectedOrder || updating) return;
+    setUpdating(true);
     try {
       const token = await getToken();
       const { data } = await api.put(
@@ -102,7 +103,7 @@ export default function AdminOrders() {
       console.error("Failed to update status", error);
       Toast.show({
         type: "error",
-        text1: "Failed to Load orders",
+        text1: "Failed to update order",
         text2: error.response?.data.message || "something went wrong",
       });
     } finally {
