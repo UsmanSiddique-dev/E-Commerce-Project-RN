@@ -94,6 +94,7 @@ export default function Addresses() {
         street,
         zipCode,
         state,
+        city,
         country,
         isDefault,
       };
@@ -146,13 +147,13 @@ export default function Addresses() {
   const handleDeleteAddress = async (id: string) => {
     if (Platform.OS === "web") {
       const confirmed = window.confirm(
-        "Are you sure you want to delete this product?",
+        "Are you sure you want to delete this Address?",
       );
       if (confirmed) performDeleteAddress(id);
     } else {
       Alert.alert(
-        "Delete Product",
-        "Are you sure you want to delete this product?",
+        "Delete Address",
+        "Are you sure you want to delete this Address?",
         [
           { text: "Cancel", style: "cancel" as const },
           {

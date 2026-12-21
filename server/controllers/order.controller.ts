@@ -133,7 +133,7 @@ export const createOrder = async (req: Request, res: Response) => {
   }
 };
 
-// Update orderr Status
+// Update order Status
 // PUT /api/order/:id/status
 export const updateOrderStatus = async (req: Request, res: Response) => {
   try {
@@ -177,7 +177,7 @@ export const getAllOrders = async (req: Request, res: Response) => {
     const total = await Order.countDocuments(query);
     const orders = await Order.find(query)
       .populate("user", "name email")
-      .populate("item.product", "name")
+      .populate("items.product", "name")
       .sort("-createdAt")
       .skip((Number(page) - 1) * Number(limit));
 

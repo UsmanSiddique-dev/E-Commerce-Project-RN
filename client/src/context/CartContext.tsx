@@ -51,14 +51,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
       });
       if (data.success && data.data) {
         const serverCart = data.data;
-        const mappedItems: CartItem[] = serverCart.items.map((item: any) => ({
-          id: item.product_id,
-          productId: item.product_id,
-          product: item.product,
-          quantity: item.quantity,
-          size: item?.size || "M",
-          price: item.price,
-        }));
+        const mappedItems: CartItem[] = serverCart.items.map((item: any) => {
+          const productId = item.product?._id ?? item.product_id ?? item.product;
+          return {
+            id: String(productId),
+            productId: String(productId),
+            product: item.product,
+            quantity: item.quantity,
+            size: item?.size || "M",
+            price: item.price,
+          };
+        });
         setCartItems(mappedItems);
         setCartTotal(serverCart.totalAmount);
       }
@@ -155,6 +158,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           },
         },
       );
+      
       if (data.success) {
         await fetchCart();
       }
@@ -184,11 +188,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     } catch (error: any) {
       console.error("Failed to clear the cart", error);
-      Toast.show({
-        type: "error",
-        text1: "Failed to Load orders",
-        text2: error.response?.data.message || "something went wrong",
-      });
+      
     } finally {
       SetIsLoading(false);
     }
