@@ -12,11 +12,11 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Product } from "../../../constants/types";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
-import { dummyProducts } from "@/assets/assets";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS } from "../../../constants";
 import { Ionicons } from "@expo/vector-icons";
 import Toast from "react-native-toast-message";
+import api from "../../../constants/api";
 // import { Ionicons } from "@expo/vector-icons";
 const { width } = Dimensions.get("window");
 
@@ -30,16 +30,28 @@ const ProductDetails = () => {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const fetchProduct = async () => {
-    const found: any = dummyProducts.find((product) => product._id === id);
-    setProduct(found ?? null);
-    setloading(false);
+    try {
+      const { data } = await api.get(`/products/${id}`);
+      if (data.success) {
+        setProduct(data.data);
+      }
+    } catch (error: any) {
+      console.error("error while fetching single product", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed To fetch product",
+        text2: error.response?.data.message || "something went wrong",
+      });
+    } finally {
+      setloading(false);
+    }
   };
   useEffect(() => {
     fetchProduct();
   }, [id]);
   if (loading) {
     return (
-      <SafeAreaView className=" flex-1 justify-center items-center ">
+      <SafeAreaView className=" flex-1 justify-center items-center">
         <ActivityIndicator size="large" color={COLORS.primary} />
       </SafeAreaView>
     );
@@ -191,10 +203,10 @@ const ProductDetails = () => {
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => router.push("/(tabs)/cart")}
-          className="w-1.5 
-        py-3 flex-row justify-center relative"
+          className="w-1.3 
+        py-2 flex-row justify-center relative"
         >
-          <Ionicons name="cart-outline" size={24} />
+          <Ionicons name="cart-outline" size={24} className="mx-3" />
           <View className="absolute top-2 right-4 size-4 z-10 rounded-full justify-center items-center ">
             <Text className="text-white text-[9px]">{itemCount}</Text>
           </View>

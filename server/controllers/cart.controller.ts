@@ -89,6 +89,20 @@ export const updateCartItem = async (req: Request, res: Response) => {
   try {
     const { quantity, size } = req.body;
     const { productId } = req.params;
+    const updatedQuantity = Number(quantity);
+    if (
+      quantity === undefined ||
+      quantity === null ||
+      !Number.isInteger(updatedQuantity) ||
+      updatedQuantity < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Quantity must be a non-negative integer",
+      });
+    }
+
+    const requestedSize = size ?? "M";
     const cart = await Cart.findOne({
       user: req.user._id,
     });
@@ -99,7 +113,9 @@ export const updateCartItem = async (req: Request, res: Response) => {
       });
     }
     const item = cart.items.find(
-      (item) => item.product.toString() === productId && item.size === size,
+      (item) =>
+        item.product.toString() === productId &&
+        (item.size ?? "M") === requestedSize,
     );
     if (!item) {
       return res.status(404).json({
@@ -107,19 +123,25 @@ export const updateCartItem = async (req: Request, res: Response) => {
         message: "Item Not Found in Cart",
       });
     }
-    if (quantity <= 0) {
-      cart.items.filter((item) => item.product.toString() !== productId);
+    if (updatedQuantity === 0) {
+      cart.items = cart.items.filter((cartItem) => cartItem !== item);
     } else {
       const product = await Product.findById(productId);
-      if (product!.stock < quantity) {
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          message: "Product Not Found",
+        });
+      }
+      if (product.stock < updatedQuantity) {
         return res.status(400).json({
           success: false,
           message: "Insufficient Stock",
         });
       }
-      item.quantity = quantity;
-      cart.calculateTotal();
+      item.quantity = updatedQuantity;
     }
+    cart.calculateTotal();
     await cart.save();
     await cart.populate("items.product", "name images price stock");
     res.json({
@@ -139,10 +161,11 @@ export const updateCartItem = async (req: Request, res: Response) => {
 export const removeCartItem = async (req: Request, res: Response) => {
   try {
     const { size } = req.query;
+    const requestedSize = typeof size === "string" ? size : "M";
     const cart = await Cart.findOne({
       user: req.user._id,
     });
-    if (!cart || !size) {
+    if (!cart) {
       return res.status(404).json({
         success: false,
         message: "Cart not Found",
@@ -150,17 +173,16 @@ export const removeCartItem = async (req: Request, res: Response) => {
     }
     cart.items = cart.items.filter(
       (item) =>
-        item.product.toString() !== req.params.productId || item.size !== size,
+        item.product.toString() !== req.params.productId ||
+        (item.size ?? "M") !== requestedSize,
     );
     cart.calculateTotal();
-    cart.save();
+    await cart.save();
     await cart.populate("items.product", "name images price stock");
     res.json({
-      success:true,
-      data:cart
-    })
-
-
+      success: true,
+      data: cart,
+    });
   } catch (error: any) {
     res.status(500).json({
       success: false,
@@ -173,16 +195,20 @@ export const removeCartItem = async (req: Request, res: Response) => {
 // DELETE /api/cart/
 export const clearCart = async (req: Request, res: Response) => {
   try {
-    const cart= await Cart.findOne({
-      user:req.user._id
+    const cart = await Cart.findOne({
+      user: req.user._id,
     });
     if (cart) {
-      cart.items=[];
-      cart.totalAmount=0
-      await cart.save()
+      cart.items = [];
+      cart.totalAmount = 0;
+      await cart.save();
     }
-  } catch (error:any) {
-     res.status(500).json({
+    res.json({
+      success: true,
+      message: "Cart Cleared",
+    });
+  } catch (error: any) {
+    res.status(500).json({
       success: false,
       message: error.message,
     });

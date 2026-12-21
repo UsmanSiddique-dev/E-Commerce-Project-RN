@@ -20,7 +20,7 @@ OrderRouter.get("/:id", protect, getOrder);
 OrderRouter.post("/", protect, createOrder);
 
 // Update order status (admin only)
-OrderRouter.put(":id/status", protect, authorize("admin"), updateOrderStatus);
+OrderRouter.put("/:id/status", protect, authorize("admin"), updateOrderStatus);
 
 // Get all orders (admin only)
 OrderRouter.get("/admin/all", protect, authorize("admin"), getAllOrders);

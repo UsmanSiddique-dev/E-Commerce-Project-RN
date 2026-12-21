@@ -42,7 +42,7 @@ const productSchema = new mongoose.Schema<IProduct>(
     },
     isActive: {
       type: Boolean,
-      deafult: true,
+      default: true,
     },
   },
   {

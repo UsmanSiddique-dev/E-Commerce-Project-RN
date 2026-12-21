@@ -8,6 +8,6 @@ const AddressRouter=Router()
 AddressRouter.get('/',protect,getAddesses)
 AddressRouter.post('/',protect,addAddress)
 AddressRouter.put('/:id',protect,updateAddress)
-AddressRouter.delete("/:id",deleteAddress)
+AddressRouter.delete("/:id", protect, deleteAddress)
 
 export default AddressRouter
