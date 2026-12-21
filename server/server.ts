@@ -12,6 +12,7 @@ import AddressRouter from "./routes/address.route.ts";
 import AdminRouter from "./routes/admin.routes.ts";
 import { clerkWebhook } from "./controllers/webhooks.ts";
 import { seedProducts } from "./scripts/seedProducts.ts";
+import wishlistRouter from "./routes/wishlist.routes.ts";
 const app = express();
 
 // Connect To MongoDB
@@ -35,6 +36,7 @@ app.use("/api/cart", cartRouter);
 app.use("/api/orders", OrderRouter);
 app.use("/api/addresses", AddressRouter);
 app.use("/api/admin", AdminRouter);
+app.use("/api/wishlist",wishlistRouter)
 
 await makeAdmin();
 
